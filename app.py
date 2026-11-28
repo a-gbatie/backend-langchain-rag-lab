@@ -12,18 +12,28 @@ def create_app():
 
     app = Flask(__name__)
 
-    @app.post("/api/ask")
+    @app.post('/api/ask')
     def ask():
-        """Accept a question and return a source-backed LangChain RAG response."""
+      """Accept a question and return a source-backed LangChain RAG response."""
+      payload = request.get_json(silent=True)
 
-        # TODO: Get the JSON body with request.get_json(silent=True).
-        # TODO: Validate the question with validate_question_payload().
-        # TODO: Return validation errors as JSON with HTTP 400.
-        # TODO: Call answer_question(question) for valid requests.
-        # TODO: Return successful responses as JSON with HTTP 200.
-        # TODO: Convert LangChainServiceError into a structured HTTP 502 response.
-        raise NotImplementedError("Complete the POST /api/ask route.")
+      question, error = validate_question_payload(payload)
 
+      if error is not None:
+        return jsonify(error), 400
+
+      try:
+        response = answer_question(question)
+        return jsonify(response), 200
+
+      except LangChainServiceError as error:
+        return jsonify(
+          format_error_response(
+            'langchain_service_error',
+            str(error),
+          )
+        ), 502
+        
     return app
 
 
@@ -31,4 +41,4 @@ app = create_app()
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+  app.run(debug=True)
